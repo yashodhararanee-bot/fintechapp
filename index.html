@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Finly — HTML Accounting Demo</title>
+<style>
+  body{font-family:Inter,system-ui,Arial;margin:0;background:#f5f7fb;color:#0f172a}
+  .wrap{max-width:1100px;margin:28px auto;padding:18px}
+  .card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 6px 18px rgba(12,34,56,.06);margin-bottom:14px}
+  h1,h2{margin:0 0 8px 0}
+  .grid{display:grid;gap:12px}
+  .cols-3{grid-template-columns:1fr 1fr 1fr}
+  .cols-2{grid-template-columns:1fr 1fr}
+  label{display:block;font-size:12px;color:#334155;margin-bottom:6px}
+  input,select,textarea{width:100%;padding:8px;border:1px solid #e6eef7;border-radius:6px;font-size:14px}
+  button{padding:8px 10px;border-radius:8px;border:0;background:#0f172a;color:#fff;cursor:pointer}
+  small{color:#475569}
+  .muted{color:#6b7280}
+  .row{display:flex;gap:8px}
+  .compact{padding:8px;font-size:13px}
+  .table{width:100%;border-collapse:collapse;font-size:13px}
+  .table th, .table td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left}
+  .right{text-align:right}
+  .accent{background:#eef2ff;border-left:4px solid #6366f1;padding:10px;border-radius:6px}
+  .danger{background:#fff1f0;border-left:4px solid #ef4444;padding:10px;border-radius:6px}
+  .success{background:#ecfdf5;border-left:4px solid #10b981;padding:10px;border-radius:6px}
+  footer{margin-top:12px;font-size:12px;color:#64748b;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Finly — HTML Accounting Demo</h1>
+    <div class="muted">Simple bookkeeping, GST, P&amp;L, Balance sheet — client-side demo (localStorage).</div>
+  </div>
+
+  <div class="grid cols-3">
+    <!-- Invoicing -->
+    <div class="card">
+      <h2>Create Invoice (Sales)</h2>
+      <form id="invoiceForm" class="grid">
+        <label>Customer name<input id="invName" required/></label>
+        <label>Invoice date <input id="invDate" type="date" /></label>
+        <div class="row">
+          <div style="flex:1">
+            <label>Item description<input id="invItemDesc" value="Service" /></label>
+          </div>
+          <div style="width:90px">
+            <label>Qty<input id="invQty" type="number" value="1" /></label>
+          </div>
+          <div style="width:110px">
+            <label>Price<input id="invPrice" type="number" value="1000" /></label>
+          </div>
+          <div style="width:90px">
+            <label>GST%<input id="invGST" type="number" value="18" /></label>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="submit" class="compact">Create Invoice</button>
+          <button type="button" id="exportInv" class="compact">Export Invoices</button>
+        </div>
+      </form>
+      <hr>
+      <div>
+        <div class="muted">Recent invoices</div>
+        <table id="invTable" class="table"></table>
+      </div>
+    </div>
+
+    <!-- Expenses -->
+    <div class="card">
+      <h2>Add Expense</h2>
+      <form id="expenseForm" class="grid">
+        <label>Vendor<input id="expVendor" /></label>
+        <label>Date <input id="expDate" type="date" /></label>
+        <label>Amount<input id="expAmount" type="number" /></label>
+        <label>GST% <input id="expGST" type="number" value="18" /></label>
+        <label>Category<input id="expCategory" value="General Expense" /></label>
+        <div style="display:flex;gap:8px">
+          <button class="compact" type="submit">Add Expense</button>
+          <button id="exportExp" type="button" class="compact">Export Expenses</button>
+        </div>
+      </form>
+      <hr>
+      <div>
+        <div class="muted">Recent expenses</div>
+        <table id="expTable" class="table"></table>
+      </div>
+    </div>
+
+    <!-- Payroll -->
+    <div class="card">
+      <h2>Payroll (Simple)</h2>
+      <form id="empForm" class="grid">
+        <label>Employee name<input id="empName" /></label>
+        <label>Basic salary <input id="empBasic" type="number" /></label>
+        <label>HRA <input id="empHRA" type="number" value="0" /></label>
+        <div style="display:flex;gap:8px">
+          <button class="compact" type="submit">Add Employee</button>
+          <button id="runPayroll" type="button" class="compact">Run Payroll</button>
+        </div>
+      </form>
+      <hr>
+      <div>
+        <div class="muted">Employees</div>
+        <table id="empTable" class="table"></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>Profit &amp; Loss (Summary)</h2>
+      <div id="plSummary" class="accent"></div>
+      <div style="margin-top:10px">
+        <button id="exportPL" class="compact">Export P&amp;L</button>
+        <button id="resetBtn" class="compact" style="background:#ef4444">Reset All</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Balance Sheet</h2>
+      <div id="bsSummary" class="success"></div>
+      <div style="margin-top:10px" class="muted">Assets = Liabilities + Equity</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>GST Summary</h2>
+    <div id="gstBox" class="card" style="padding:12px"></div>
+    <small class="muted">GST Out (collected on sales) minus GST In (paid on purchases) = Net GST payable/receivable.</small>
+  </div>
+
+  <footer>Client-side demo — data saved to your browser (localStorage). Not for production.</footer>
+</div>
+
+<script>
+/*
+  Finly HTML demo JS
+  - uses localStorage keys: finly_invoices, finly_expenses, finly_journals, finly_employees
+  - creates simple double-entry journals on invoice/expense/payroll
+  - rounds to 2 decimals for currency
+*/
+
+// --- helpers ---
+function uid(pref='id'){ return pref+'_'+Math.random().toString(36).slice(2,9); }
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+function currency(n){ return '₹ ' + (round2(n).toFixed(2)); }
+function load(key){ try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+// --- storage ---
+let invoices = load('finly_invoices');
+let expenses = load('finly_expenses');
+let journals = load('finly_journals');
+let employees = load('finly_employees');
+
+// --- data model helpers (journaling) ---
+// Journal format: { id, date, source, lines: [{account, debit, credit}] }
+// We'll use simple accounts: Accounts Receivable, Sales, GST Output, Bank/Cash, Expense categories, GST Input, Payroll Expense, Employee PF Payable, TDS Payable
+
+function addJournal(j){
+  j.id = uid('jn'); j.date = j.date || new Date().toISOString().slice(0,10);
+  journals.unshift(j);
+  save('finly_journals', journals);
+}
+
+// --- invoice logic ---
+document.getElementById('invoiceForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const name = document.getElementById('invName').value || 'Customer';
+  const date = document.getElementById('invDate').value || new Date().toISOString().slice(0,10);
+  const desc = document.getElementById('invItemDesc').value || 'Item';
+  const qty = Number(document.getElementById('invQty').value) || 1;
+  const price = round2(Number(document.getElementById('invPrice').value) || 0);
+  const gstPercent = Number(document.getElementById('invGST').value) || 0;
+
+  const subtotal = round2(qty * price);
+  const gst = round2(subtotal * gstPercent / 100);
+  const total = round2(subtotal + gst);
+
+  const inv = { id: uid('inv'), number: 'INV-'+(1000 + invoices.length + 1), date, toName: name, items:[{desc,qty,price,gstPercent}], subtotal, gst, total };
+  invoices.unshift(inv);
+  save('finly_invoices', invoices);
+
+  // create journal: Debit AR, Credit Sales (subtotal), Credit GST Output (gst)
+  const lines = [
+    { account: 'Accounts Receivable', debit: total, credit: 0 },
+    { account: 'Sales', debit: 0, credit: subtotal }
+  ];
+  if (gst > 0) lines.push({ account: 'GST Output', debit: 0, credit: gst });
+
+  addJournal({ date, source: inv.number, lines });
+
+  renderAll();
+});
+
+// --- expenses logic ---
+document.getElementById('expenseForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const vendor = document.getElementById('expVendor').value || 'Vendor';
+  const date = document.getElementById('expDate').value || new Date().toISOString().slice(0,10);
+  const amount = round2(Number(document.getElementById('expAmount').value) || 0);
+  const gstPercent = Number(document.getElementById('expGST').value) || 0;
+  const category = document.getElementById('expCategory').value || 'Expense';
+
+  const gst = round2(amount * gstPercent / (100 + gstPercent)); // if user enters invoice total, this splits; but here we treat amount as taxable base for simplicity
+  // For clarity: we'll treat 'amount' as taxable value and compute gst on top
+  const gstComputed = round2(amount * gstPercent / 100);
+  const total = round2(amount + gstComputed);
+
+  const exp = { id: uid('exp'), vendor, date, amount, gst: gstComputed, total, category };
+  expenses.unshift(exp);
+  save('finly_expenses', expenses);
+
+  // journal: Debit Expense, Debit GST Input, Credit Bank/Cash (total)
+  const lines = [
+    { account: category, debit: amount, credit: 0 }
+  ];
+  if (gstComputed > 0) lines.push({ account: 'GST Input', debit: gstComputed, credit: 0 });
+  lines.push({ account: 'Bank/Cash', debit: 0, credit: total });
+
+  addJournal({ date, source: 'EXP-'+exp.id, lines });
+
+  renderAll();
+});
+
+// --- employees & payroll ---
+document.getElementById('empForm').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const name = document.getElementById('empName').value || 'Employee';
+  const basic = round2(Number(document.getElementById('empBasic').value) || 0);
+  const hra = round2(Number(document.getElementById('empHRA').value) || 0);
+  const emp = { id: uid('emp'), name, basic, hra };
+  employees.unshift(emp);
+  save('finly_employees', employees);
+  renderAll();
+});
+
+document.getElementById('runPayroll').addEventListener('click', function(){
+  if (employees.length === 0){ alert('No employees'); return; }
+  const date = new Date().toISOString().slice(0,10);
+  const runs = employees.map(e=>{
+    const gross = round2(e.basic + e.hra);
+    const pf = round2(0.10 * e.basic); // employee PF
+    const tax = round2(0.05 * gross); // simple tax 5%
+    const net = round2(gross - pf - tax);
+    return { empId: e.id, name: e.name, gross, pf, tax, net };
+  });
+  const totalGross = round2(runs.reduce((s,r)=>s+r.gross,0));
+  const totalPF = round2(runs.reduce((s,r)=>s+r.pf,0));
+  const totalTax = round2(runs.reduce((s,r)=>s+r.tax,0));
+  const totalNet = round2(runs.reduce((s,r)=>s+r.net,0));
+
+  // journal: Debit Payroll Expense (gross), Credit Bank cash (net), Credit PF payable, Credit TDS payable
+  const lines = [
+    { account:'Payroll Expense', debit: totalGross, credit:0 },
+    { account:'Bank/Cash', debit:0, credit: totalNet },
+    { account:'Employee PF Payable', debit:0, credit: totalPF },
+    { account:'TDS Payable', debit:0, credit: totalTax }
+  ];
+  addJournal({ date, source: 'Payroll:'+date, lines });
+
+  alert('Payroll executed: ' + runs.length + ' employees. Net paid: ' + currency(totalNet));
+  renderAll();
+});
+
+// --- exports & reset ---
+document.getElementById('exportInv').addEventListener('click',()=>downloadJSON(invoices,'invoices.json'));
+document.getElementById('exportExp').addEventListener('click',()=>downloadJSON(expenses,'expenses.json'));
+document.getElementById('exportPL').addEventListener('click',()=>downloadJSON(generatePL(),'pl-summary.json'));
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if (!confirm('Reset all demo data?')) return;
+  localStorage.removeItem('finly_invoices'); localStorage.removeItem('finly_expenses');
+  localStorage.removeItem('finly_journals'); localStorage.removeItem('finly_employees');
+  invoices = []; expenses = []; journals = []; employees = [];
+  renderAll();
+});
+function downloadJSON(obj, fname){
+  const blob = new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = fname; a.click(); URL.revokeObjectURL(url);
+}
+
+// --- reporting calculations ---
+function generatePL(){
+  // Sales (credit to Sales accounts)
+  const sales = journals.flatMap(j=>j.lines).filter(l=>l.account==='Sales').reduce((s,l)=>s + (l.credit||0), 0);
+  // Expenses: sum of debits to accounts ending with 'Expense' or matching known expense categories (we used free text categories)
+  const expenseAccounts = journals.flatMap(j=>j.lines).filter(l=> l.account && l.account !== 'GST Input' && l.account !== 'Payroll Expense' && l.account !== 'Bank/Cash' && l.account !== 'Accounts Receivable').map(l=>l.account);
+  // But simpler: treat any debit that is not an asset/receivable as expense for demo: we'll sum debits on lines where credit==0 and account contains 'Expense' or not known
+  const expenseTotal = journals.flatMap(j=>j.lines).filter(l=> l.debit && ( /Expense$/.test(l.account) || l.account==='Payroll Expense' || l.account !== 'Accounts Receivable' && l.account !== 'GST Input' && l.account !== 'Bank/Cash' && l.account !== 'GST Output')).reduce((s,l)=>s + (l.debit||0), 0);
+  const gstIn = journals.flatMap(j=>j.lines).filter(l=>l.account==='GST Input').reduce((s,l)=>s + (l.debit||0),0);
+  const gstOut = journals.flatMap(j=>j.lines).filter(l=>l.account==='GST Output').reduce((s,l)=>s + (l.credit||0),0);
+  const net = round2(sales - expenseTotal);
+  return { sales: round2(sales), expenses: round2(expenseTotal), gstIn:round2(gstIn), gstOut:round2(gstOut), net };
+}
+
+function generateBalanceSheet(){
+  // Assets: Bank/Cash (we track credits/ debits on Bank/Cash), Accounts Receivable (debits)
+  const bank = journals.flatMap(j=>j.lines).filter(l=>l.account==='Bank/Cash').reduce((s,l)=>s + ((l.debit||0) - (l.credit||0)), 0);
+  const ar = journals.flatMap(j=>j.lines).filter(l=>l.account==='Accounts Receivable').reduce((s,l)=>s + ((l.debit||0) - (l.credit||0)), 0);
+  const assets = round2(bank + ar);
+
+  // Liabilities: GST Output (credit), Employee PF Payable, TDS Payable, other credits
+  const gstOut = journals.flatMap(j=>j.lines).filter(l=>l.account==='GST Output').reduce((s,l)=>s + ((l.credit||0) - (l.debit||0)),0);
+  const pf = journals.flatMap(j=>j.lines).filter(l=>l.account==='Employee PF Payable').reduce((s,l)=>s + ((l.credit||0) - (l.debit||0)),0);
+  const tds = journals.flatMap(j=>j.lines).filter(l=>l.account==='TDS Payable').reduce((s,l)=>s + ((l.credit||0) - (l.debit||0)),0);
+  const liabilities = round2(gstOut + pf + tds);
+
+  // Equity = Assets - Liabilities
+  const equity = round2(assets - liabilities);
+
+  return { assets: round2(assets), liabilities, equity, bank: round2(bank), ar: round2(ar), gstOut:round2(gstOut), pf:round2(pf), tds:round2(tds) };
+}
+
+// --- render functions ---
+function renderInvoices(){
+  const tbody = document.getElementById('invTable');
+  if (invoices.length === 0){ tbody.innerHTML = '<tr><td class="muted">No invoices yet</td></tr>'; return; }
+  const rows = invoices.map(inv=>{
+    return `<tr>
+      <td><strong>${inv.number}</strong> • ${inv.toName}<div class="muted">${inv.date}</div></td>
+      <td class="right">${currency(inv.total)}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = `<thead><tr><th>Invoice</th><th class="right">Amount</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderExpenses(){
+  const tbody = document.getElementById('expTable');
+  if (expenses.length === 0){ tbody.innerHTML = '<tr><td class="muted">No expenses yet</td></tr>'; return; }
+  const rows = expenses.map(e=>{
+    return `<tr>
+      <td><strong>${e.vendor}</strong> • ${e.category}<div class="muted">${e.date}</div></td>
+      <td class="right">${currency(e.total)}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = `<thead><tr><th>Expense</th><th class="right">Amount</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderEmployees(){
+  const tbody = document.getElementById('empTable');
+  if (employees.length === 0){ tbody.innerHTML = '<tr><td class="muted">No employees</td></tr>'; return; }
+  const rows = employees.map(e=>`<tr><td>${e.name}</td><td class="right">${currency(e.basic)}</td></tr>`).join('');
+  tbody.innerHTML = `<thead><tr><th>Employee</th><th class="right">Basic</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderPL(){
+  const box = document.getElementById('plSummary');
+  const pl = generatePL();
+  box.innerHTML = `<div><strong>Sales:</strong> ${currency(pl.sales)}</div>
+                   <div><strong>Expenses:</strong> ${currency(pl.expenses)}</div>
+                   <div><strong>Net Profit:</strong> ${currency(pl.net)}</div>
+                   <div style="margin-top:8px" class="muted">GST In: ${currency(pl.gstIn)} • GST Out: ${currency(pl.gstOut)}</div>`;
+}
+
+function renderBS(){
+  const box = document.getElementById('bsSummary');
+  const bs = generateBalanceSheet();
+  box.innerHTML = `<div><strong>Assets:</strong> ${currency(bs.assets)}</div>
+                   <div style="font-size:13px" class="muted">Bank: ${currency(bs.bank)} • AR: ${currency(bs.ar)}</div>
+                   <div style="margin-top:6px"><strong>Liabilities:</strong> ${currency(bs.liabilities)}</div>
+                   <div style="font-size:13px" class="muted">GST Out: ${currency(bs.gstOut)} • PF: ${currency(bs.pf)} • TDS: ${currency(bs.tds)}</div>
+                   <div style="margin-top:6px"><strong>Equity:</strong> ${currency(bs.equity)}</div>
+                   <div style="margin-top:8px" class="muted">Check: Assets (${currency(bs.assets)}) = Liabilities (${currency(bs.liabilities)}) + Equity (${currency(bs.equity)})</div>`;
+}
+
+function renderGST(){
+  const el = document.getElementById('gstBox');
+  const pl = generatePL();
+  const net = round2(pl.gstOut - pl.gstIn);
+  const status = net >= 0 ? `<div>Net GST Payable: ${currency(net)}</div>` : `<div>Net GST Refundable: ${currency(Math.abs(net))}</div>`;
+  el.innerHTML = `<div><strong>GST Collected (Output):</strong> ${currency(pl.gstOut)}</div>
+                  <div><strong>GST Paid (Input):</strong> ${currency(pl.gstIn)}</div>
+                  <div style="margin-top:8px">${status}</div>`;
+}
+
+function renderAll(){
+  // refresh local copies (in case storage changed)
+  invoices = load('finly_invoices');
+  expenses = load('finly_expenses');
+  journals = load('finly_journals');
+  employees = load('finly_employees');
+
+  renderInvoices();
+  renderExpenses();
+  renderEmployees();
+  renderPL();
+  renderBS();
+  renderGST();
+}
+
+// initial render
+renderAll();
+
+</script>
+</body>
+</html>
